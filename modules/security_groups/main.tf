@@ -2,6 +2,7 @@ resource "aws_security_group" "alb" {
   name        = "${var.name}alb-sg"
   vpc_id      = var.vpc_id
   description = "application load balancer sg"
+  tags        = merge(var.tags, { Name = "${var.name}-alb-sg" })
 
   lifecycle {
     create_before_destroy = true
@@ -33,6 +34,7 @@ resource "aws_security_group" "ec2" {
   name        = "ec2-sg"
   vpc_id      = var.vpc_id
   description = "this is ec2-sg with"
+  tags        = merge(var.tags, { Name = "${var.name}-ec2-sg" })
 
   lifecycle {
     create_before_destroy = true

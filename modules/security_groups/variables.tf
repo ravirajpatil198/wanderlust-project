@@ -15,3 +15,8 @@ variable "app_port" {
   type = number
 }
 
+variable "tags" {
+  type    = map(string)
+  default = {}
+}
+

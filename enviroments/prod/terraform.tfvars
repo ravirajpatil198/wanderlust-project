@@ -1,0 +1,13 @@
+environment            = "prod"
+aws_profile            = "terraform"
+vpc_cidr               = "10.2.0.0/16"
+availability_zones     = ["ap-south-1a", "ap-south-1b", "ap-south-1c"]
+private_subnets        = ["10.2.1.0/24", "10.2.2.0/24", "10.2.3.0/24"]
+public_subnets         = ["10.2.101.0/24", "10.2.102.0/24", "10.2.103.0/24"]
+enable_nat_gateway     = true
+single_nat_gateway     = false
+one_nat_gateway_per_az = true
+instance_type          = "t3.small"
+asg_min_size           = 1
+asg_max_size           = 2
+asg_desired_capacity   = 1

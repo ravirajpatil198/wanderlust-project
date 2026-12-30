@@ -17,11 +17,6 @@ variable "aws_region" {
   default = "ap-south-1"
 }
 
-variable "aws_profile" {
-  type    = string
-  default = "terraform"
-}
-
 variable "vpc_cidr" {
   type = string
 }

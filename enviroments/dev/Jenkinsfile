@@ -40,9 +40,29 @@ pipeline {
 
         stage('Terraform plan') {
             steps {
-               dir('enviroments/dev') {
-                    sh 'terraform plan'
+                dir('enviroments/dev') {
+                    script {
+                        if (params.ACTION == 'destroy') {
+                            sh 'terraform plan -input=false -no-color -destroy -out=terraform.tfplan'
+                        } else {
+                            sh 'terraform plan -input=false -no-color -out=terraform.tfplan'
+                        }
+                        sh 'terraform show -no-color terraform.tfplan > terraform-plan.txt'
+                        sh 'cat terraform-plan.txt'
+                    }
                 }
+            }
+        }
+
+        stage('Publish plan for review') {
+            steps {
+                archiveArtifacts artifacts: 'enviroments/dev/terraform-plan.txt', fingerprint: true
+            }
+        }
+
+        stage('Approve plan') {
+            steps {
+                input message: "Review the Terraform plan in the console or build artifacts, then approve ${params.ACTION} for dev.", ok: 'Approve'
             }
         }
 
@@ -52,7 +72,7 @@ pipeline {
             }
             steps {
                 dir('enviroments/dev') {
-                    sh 'terraform apply -auto-approve'
+                    sh 'terraform apply -input=false -auto-approve terraform.tfplan'
                 }
             }
         }
@@ -62,9 +82,17 @@ pipeline {
                 expression { params.ACTION == 'destroy' }
             }
             steps {
-               dir('enviroments/dev') {
-                    sh 'terraform destroy -auto-approve'
+                dir('enviroments/dev') {
+                    sh 'terraform apply -input=false -auto-approve terraform.tfplan'
                 }
+            }
+        }
+    }
+
+    post {
+        always {
+            dir('enviroments/dev') {
+                sh 'rm -f terraform.tfplan terraform-plan.txt'
             }
         }
     }

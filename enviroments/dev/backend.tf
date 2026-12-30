@@ -9,10 +9,10 @@ terraform {
   }
 
   backend "s3" {
-    bucket         = "wanderlust-dev-backend-state"
+    bucket         = "wanderlust-dev-terraform-state"
     key            = "dev/terraform.tfstate"
     region         = "ap-south-1"
-    dynamodb_table = "wanderlust-dev-backend-lock"
+    dynamodb_table = "wanderlust-dev-terraform-lock"
     encrypt        = true
   }
 }

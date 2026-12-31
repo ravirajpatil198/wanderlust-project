@@ -163,14 +163,14 @@ pipeline {
                         git config user.name "Jenkins CI"
                         git config user.email "jenkins@yourcompany.com"
 
-                        export FRONTEND_IMAGE="patilraviraj198/wanderlustfrontend:${BUILD_NUMBER}"
-                        export BACKEND_IMAGE="patilraviraj198/wanderlustbackend:${BUILD_NUMBER}"
+                        export FRONTEND_IMAGE="patilraviraj198/wanderlustfrontend:$FRONTEND_DOCKER_IMAGE_TAG"
+                        export BACKEND_IMAGE="patilraviraj198/wanderlustbackend:$BACKEND_DOCKER_IMAGE_TAG"
                         yq -i '.spec.template.spec.containers[0].image = strenv(FRONTEND_IMAGE)' kubernetes/frontend-deployment.yml
                         yq -i '.spec.template.spec.containers[0].image = strenv(BACKEND_IMAGE)' kubernetes/backend-deployment.yml
 
                         git add kubernetes/frontend-deployment.yml kubernetes/backend-deployment.yml
                         git diff --cached --quiet && exit 0
-                        git commit -m "Update frontend and backend image tags to ${BUILD_NUMBER} [skip ci]"
+                        git commit -m "Update frontend and backend image tags to ${FRONTEND_DOCKER_IMAGE_TAG} [skip ci]"
 
                         ASKPASS="$(mktemp)"
                         trap 'rm -f "$ASKPASS"' EXIT

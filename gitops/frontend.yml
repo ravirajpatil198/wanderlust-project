@@ -16,7 +16,7 @@ spec:
 
   # Target Kubernetes cluster and namespace
   destination:
-    server: https://default.svc
+    server: https://kubernetes.default.svc
     namespace: wanderlust
 
   # Automated deployment and drift correction settings

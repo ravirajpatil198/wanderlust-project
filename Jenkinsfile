@@ -80,6 +80,8 @@ pipeline {
                 sh '''
                     set -eu
 
+                    MONGO_CONTAINER="wanderlust-mongo-${BUILD_NUMBER}"
+
                     docker run --detach --rm \
                         --name "$MONGO_CONTAINER" \
                         --publish 127.0.0.1::27017 \

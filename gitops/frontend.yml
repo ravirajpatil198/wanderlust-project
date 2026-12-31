@@ -1,0 +1,28 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: wanderlust-app
+  # Ensures child resources are deleted when this Application is deleted
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+
+  # Source Git repository containing your Kubernetes manifests or Helm charts
+  source:
+    repoURL: https://github.com/ravirajpatil198/wanderlust-project.git
+    targetRevision: main
+    path: kubernetes
+
+  # Target Kubernetes cluster and namespace
+  destination:
+    server: https://default.svc
+    namespace: wanderlust
+
+  # Automated deployment and drift correction settings
+  syncPolicy:
+    automated:
+      prune: true       # Deletes resources removed from Git
+      selfHeal: true    # Reverts manual changes made directly in the cluster
+    syncOptions:
+      - CreateNamespace=true  # Automatically creates the target namespace if missing

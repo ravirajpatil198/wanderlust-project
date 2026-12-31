@@ -34,8 +34,8 @@ pipeline {
                 sh '''
                     node --version
                     npm --version
-                    npm ci --prefix backend
-                    npm ci --prefix frontend
+                    npm install --prefix backend
+                    npm install --prefix frontend
                 '''
             }
        }

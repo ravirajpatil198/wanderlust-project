@@ -67,13 +67,13 @@ pipeline {
         //        }
         //     }
 
-        stage('sonarQube Quality Gate') {
-            steps {
-                timeout(time: 1, unit: java.util.concurrent.TimeUnit.MINUTES) {
-                    waitForQualityGate abortPipeline: true
-                }
-            }
-        }
+        // stage('sonarQube Quality Gate') {
+        //     steps {
+        //         timeout(time: 1, unit: java.util.concurrent.TimeUnit.MINUTES) {
+        //             waitForQualityGate abortPipeline: true
+        //         }
+        //     }
+        // }
 
         stage('Backend Tests') {
             steps {

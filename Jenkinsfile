@@ -157,19 +157,19 @@ pipeline {
                     usernameVariable: 'GIT_USER',
                     passwordVariable: 'GIT_PASS'
                 )]) {
-                    sh '''
-                        set -eu +x
+                    sh '''#!/bin/bash
+                        set -euo pipefail
 
                         git config user.name "Jenkins CI"
                         git config user.email "jenkins@yourcompany.com"
 
-                        yq -i ".spec.template.spec.containers[0].image = \"patilraviraj198/wanderlustfrontend:${BUILD_NUMBER}\"" kubernetes/frontend-deployment.yml
-                        yq -i ".spec.template.spec.containers[0].image = \"patilraviraj198/wanderlustBackend:${BUILD_NUMBER}\"" kubernetes/backend-deployment.yml
+                        export TAG="${BUILD_NUMBER}"
+                        yq -i '.spec.template.spec.containers[0].image = "patilraviraj198/wanderlustfrontend:" + strenv(TAG)' kubernetes/frontend-deployment.yml
+                        yq -i '.spec.template.spec.containers[0].image = "patilraviraj198/wanderlustbackend:" + strenv(TAG)' kubernetes/backend-deployment.yml
 
-                        git add frontend-deployment.yml
-                        git add backend-deployment.yml
+                        git add kubernetes/frontend-deployment.yml kubernetes/backend-deployment.yml
                         git diff --cached --quiet && exit 0
-                        git commit -m "Update frontend image tag to ${BUILD_NUMBER} [skip ci]"
+                        git commit -m "Update frontend and backend image tags to ${BUILD_NUMBER} [skip ci]"
 
                         ASKPASS="$(mktemp)"
                         trap 'rm -f "$ASKPASS"' EXIT
@@ -180,6 +180,8 @@ pipeline {
                         git pull --rebase origin main
                         git push origin HEAD:main
                     '''
+
+
                 }
             }
         }

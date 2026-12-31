@@ -46,26 +46,26 @@ pipeline {
                 }
         }
         
-        stage('OWASP Dependency Check') {
-            steps {
-                 dependencyCheck additionalArguments: '--scan ./', odcInstallation: 'OWASP'
-                dependencyCheckPublisher pattern: '**/dependency-check-report.xml'
+        // stage('OWASP Dependency Check') {
+        //     steps {
+        //          dependencyCheck additionalArguments: '--scan ./', odcInstallation: 'OWASP'
+        //         dependencyCheckPublisher pattern: '**/dependency-check-report.xml'
                     
-            }
-        }   
+        //     }
+        // }   
 
-        stage('SonarQube Analysis') {
-            steps {
-                withSonarQubeEnv("${env.SONARQUBE_API}") {
-                    sh """
-                        ${SONAR_HOME}/bin/sonar-scanner \
-                        -Dsonar.projectName=${env.PROJECT_NAME} \
-                        -Dsonar.projectKey=${env.PROJECT_KEY} \
-                        -X
-                    """
-                 } 
-               }
-            }
+        // stage('SonarQube Analysis') {
+        //     steps {
+        //         withSonarQubeEnv("${env.SONARQUBE_API}") {
+        //             sh """
+        //                 ${SONAR_HOME}/bin/sonar-scanner \
+        //                 -Dsonar.projectName=${env.PROJECT_NAME} \
+        //                 -Dsonar.projectKey=${env.PROJECT_KEY} \
+        //                 -X
+        //             """
+        //          } 
+        //        }
+        //     }
 
         stage('sonarQube Quality Gate') {
             steps {

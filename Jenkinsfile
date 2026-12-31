@@ -23,7 +23,13 @@ pipeline {
         SONAR_HOME = tool "Sonar"
     }
     stages {
-       stage('Install Dependencies') {
+       
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+        stage('Install Dependencies') {
             steps {
                 sh '''
                     node --version
@@ -33,11 +39,6 @@ pipeline {
                 '''
             }
        }
-        stage('Checkout') {
-            steps {
-                checkout scm
-            }
-        }
         
         stage('Trivy Filesystem Scan') {
             steps {

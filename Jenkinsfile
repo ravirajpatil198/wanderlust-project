@@ -1,129 +1,191 @@
-@Library('Shared') _
 pipeline {
     agent any
-    
-    environment{
+     options {
+        skipDefaultCheckout(true)
+        timestamps()
+        disableConcurrentBuilds()
+    }
+
+    parameters {
+        string(
+            name: 'FRONTEND_DOCKER_IMAGE_TAG',
+            defaultValue: '',
+            description: 'setting docker image for frontend'
+        )
+        string(
+            name: 'BACKEND_DOCKER_IMAGE_TAG' ,
+            defaultValue: '' ,
+            description: 'seting docker image tag for backend'
+        )
+    }
+
+    environment {
         SONAR_HOME = tool "Sonar"
     }
-    
-    parameters {
-        string(name: 'FRONTEND_DOCKER_TAG', defaultValue: '', description: 'Setting docker image for latest push')
-        string(name: 'BACKEND_DOCKER_TAG', defaultValue: '', description: 'Setting docker image for latest push')
-    }
-    
     stages {
-        stage("Validate Parameters") {
+       stage('Install Dependencies') {
             steps {
-                script {
-                    if (params.FRONTEND_DOCKER_TAG == '' || params.BACKEND_DOCKER_TAG == '') {
-                        error("FRONTEND_DOCKER_TAG and BACKEND_DOCKER_TAG must be provided.")
-                    }
-                }
+                sh '''
+                    node --version
+                    npm --version
+                    npm ci --prefix backend
+                    npm ci --prefix frontend
+                '''
             }
-        }
-        stage("Workspace cleanup"){
-            steps{
-                script{
-                    cleanWs()
-                }
+       }
+        stage('Checkout') {
+            steps {
+                checkout scm
             }
         }
         
-        stage('Git: Code Checkout') {
+        stage('Trivy Filesystem Scan') {
             steps {
-                script{
-                    checkout("https://github.com/ravirajpatil198/Wanderlust-Mega-Project.git","main")
-                    sh("ls")
+                sh "trivy fs ."
                 }
-            }
         }
         
-        stage("Trivy: Filesystem scan"){
-            steps{
-                script{
-                    trivy_scan()
+        stage('OWASP Dependency Check') {
+            steps {
+                 dependencyCheck additionalArguments: '--scan ./', odcInstallation: 'OWASP'
+                dependencyCheckPublisher pattern: '**/dependency-check-report.xml'
+                    
+            }
+        }   
+
+        stage('SonarQube Analysis') {
+            steps {
+                withSonarQubeEnv("${env.SONARQUBE_API}") {
+                    sh """
+                        ${SONAR_HOME}/bin/sonar-scanner \
+                        -Dsonar.projectName=${env.PROJECT_NAME} \
+                        -Dsonar.projectKey=${env.PROJECT_KEY} \
+                        -X
+                    """
+                 } 
+               }
+            }
+
+        stage('sonarQube Quality Gate') {
+            steps {
+                timeout(time: 1, unit: 'minutes') {
+                    waitForQualityGate abortPipeline: true
                 }
             }
         }
 
-        stage("OWASP: Dependency check"){
-            steps{
-                script{
-                    owasp_dependency()
-                }
+        stage('Backend Tests') {
+            steps {
+                sh '''
+                    set -eu
+
+                    docker run --detach --rm \
+                        --name "$MONGO_CONTAINER" \
+                        --publish 127.0.0.1::27017 \
+                        mongo:7
+
+                    attempt=0
+                    while [ "$attempt" -lt 30 ]; do
+                        if docker exec "$MONGO_CONTAINER" \
+                            mongosh --quiet --eval 'db.adminCommand("ping").ok' \
+                            >/dev/null 2>&1; then
+                            break
+                        fi
+                        attempt=$((attempt + 1))
+                        if [ "$attempt" -eq 30 ]; then
+                            echo "MongoDB did not become ready for backend tests." >&2
+                            exit 1
+                        fi
+                        sleep 2
+                    done
+
+                    MONGO_PORT="$(docker port "$MONGO_CONTAINER" 27017/tcp | sed 's/.*://')"
+                    MONGODB_URI="mongodb://127.0.0.1:${MONGO_PORT}/wanderlust" \
+                        REDIS_URL= \
+                        npm --prefix backend test -- --watchAll=false --runInBand
+                '''
+            }
+        }
+
+        stage('Frontend Tests') {
+            steps {
+                sh '''
+                    npm --prefix frontend test -- --watchAll=false
+                '''
             }
         }
         
-        stage("SonarQube: Code Analysis"){
+        stage('docker image build') {
             steps{
-                script{
-                    sonarqube_analysis("Sonar","wanderlust","wanderlust")
+                script {
+                dir ('backend'){
+                   sh "docker build -t patilraviraj198-wanderlustBackend:${parmas.BACKEND_DOCKER_IMAGE_TAG}"
                 }
-            }
-        }
-        
-        stage("SonarQube: Code Quality Gates"){
-            steps{
-                script{
-                    sonarqube_code_quality()
-                }
-            }
-        }
-        
-        stage('Exporting environment variables') {
-            parallel{
-                stage("Backend env setup"){
-                    steps {
-                        script{
-                            dir("Automations"){
-                                sh "bash updatebackendnew.sh"
-                            }
-                        }
-                    }
+                dir ('frontend'){
+                    sh "docker build -t patilraviraj198-wanderlustFrontend:${parmas.FRONTEND_DOCKER_IMAGE_TAG}"
                 }
                 
-                stage("Frontend env setup"){
-                    steps {
-                        script{
-                            dir("Automations"){
-                                sh "bash updatefrontendnew.sh"
-                            }
-                        }
-                    }
-                }
             }
+
         }
-        
-        stage("Docker: Build Images"){
-            steps{
-                script{
-                        dir('backend'){
-                            docker_build("wanderlust-backend-beta","${params.BACKEND_DOCKER_TAG}","patilraviraj198")
-                        }
-                    
-                        dir('frontend'){
-                            docker_build("wanderlust-frontend-beta","${params.FRONTEND_DOCKER_TAG}","patilraviraj198")
-                        }
-                }
-            }
+    }   stage('docker image push') {
+         steps{
+            withCredentials([usernamePassword(
+            credentialsId: 'docker-hub-credentials',
+            usernameVariable: 'DOCKER_USER',
+            passwordVariable: 'DOCKER_PASS'
+        )]){
+            sh '''      
+             docker login -u ${DOCKER_USER} -p ${DOCKER_PASS}
+             docker push patilraviraj198/wanderlustFrontend:${parmas.FRONTEND_DOCKER_IMAGE_TAG}
+             docker push patilraviraj198/wanderlustBackend:${parmas.BACKEND_DOCKER_IMAGE_TAG}
+             
+             '''        
         }
-        
-        stage("Docker: Push to DockerHub"){
-            steps{
-                script{
-                    docker_push("wanderlust-backend-beta","${params.BACKEND_DOCKER_TAG}","patilraviraj198") 
-                    docker_push("wanderlust-frontend-beta","${params.FRONTEND_DOCKER_TAG}","patilraviraj198")
-                }
-            }
+      }
+    }   stage('Update Kubernetes Manifest') {
+    steps {
+        withCredentials([usernamePassword(
+            credentialsId: 'git-credentials',
+            usernameVariable: 'GIT_USER',
+            passwordVariable: 'GIT_PASS'
+        )]) {
+            sh '''
+                set -eu +x
+
+                git config user.name "Jenkins CI"
+                git config user.email "jenkins@yourcompany.com"
+
+                yq -i ".spec.template.spec.containers[0].image = \"patilraviraj198/wanderlustfrontend:${BUILD_NUMBER}\"" kubernetes/frontend-deployment.yml
+                yq -i ".spec.template.spec.containers[0].image = \"patilraviraj198/wanderlustBackend:${BUILD_NUMBER}\"" kubernetes/backend-deployment.yml
+
+                git add frontend-deployment.yml
+                git add backend-deployment.yml
+                git diff --cached --quiet && exit 0
+                git commit -m "Update frontend image tag to ${BUILD_NUMBER} [skip ci]"
+
+                ASKPASS="$(mktemp)"
+                trap 'rm -f "$ASKPASS"' EXIT
+                printf '#!/bin/sh\ncase "$1" in *Username*) echo "$GIT_USER";; *Password*) echo "$GIT_PASS";; esac\n' > "$ASKPASS"
+                chmod 700 "$ASKPASS"
+
+                export GIT_ASKPASS="$ASKPASS" GIT_TERMINAL_PROMPT=0
+                git pull --rebase origin main
+                git push origin HEAD:main
+            '''
         }
     }
-    post{
-        success{
-            archiveArtifacts artifacts: '*.xml', followSymlinks: false
-            build job: "Wanderlust-CD", parameters: [
-                string(name: 'FRONTEND_DOCKER_TAG', value: "${params.FRONTEND_DOCKER_TAG}"),
-                string(name: 'BACKEND_DOCKER_TAG', value: "${params.BACKEND_DOCKER_TAG}")
-            ]
+    }
+    }
+    post {
+        always {
+            echo 'Pipeline finished.'
+        }
+        success {
+            echo 'Pipeline completed successfully.'
+        }
+        failure {
+            echo 'Pipeline failed.'
         }
     }
 }

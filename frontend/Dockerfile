@@ -8,7 +8,7 @@ WORKDIR /app
 COPY package*.json ./
 
 # Install dependencies
-RUN npm install
+RUN npm ci
 
 # Copy the rest of the application code
 COPY . .
@@ -21,9 +21,6 @@ WORKDIR /app
 
 # Copy built assets and dependencies from frontend-builder stage
 COPY --from=frontend-builder /app .
-
-# Copy the .env.sample file to .env.local
-COPY .env.docker .env.local
 
 # Expose port 5173 for the Node.js application
 EXPOSE 5173

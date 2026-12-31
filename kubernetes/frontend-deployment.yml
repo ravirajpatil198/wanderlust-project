@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: patilraviraj198/wanderlustfrontend:33
+          image: patilraviraj198/wanderlustfrontend:34
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 5173

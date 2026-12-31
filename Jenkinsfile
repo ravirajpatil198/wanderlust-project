@@ -163,9 +163,10 @@ pipeline {
                         git config user.name "Jenkins CI"
                         git config user.email "jenkins@yourcompany.com"
 
-                        export TAG="${BUILD_NUMBER}"
-                        yq -i '.spec.template.spec.containers[0].image = "patilraviraj198/wanderlustfrontend:" + strenv(TAG)' kubernetes/frontend-deployment.yml
-                        yq -i '.spec.template.spec.containers[0].image = "patilraviraj198/wanderlustbackend:" + strenv(TAG)' kubernetes/backend-deployment.yml
+                        export FRONTEND_IMAGE="patilraviraj198/wanderlustfrontend:${BUILD_NUMBER}"
+                        export BACKEND_IMAGE="patilraviraj198/wanderlustbackend:${BUILD_NUMBER}"
+                        yq -i '.spec.template.spec.containers[0].image = strenv(FRONTEND_IMAGE)' kubernetes/frontend-deployment.yml
+                        yq -i '.spec.template.spec.containers[0].image = strenv(BACKEND_IMAGE)' kubernetes/backend-deployment.yml
 
                         git add kubernetes/frontend-deployment.yml kubernetes/backend-deployment.yml
                         git diff --cached --quiet && exit 0

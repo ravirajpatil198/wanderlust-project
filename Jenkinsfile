@@ -178,7 +178,7 @@ pipeline {
                         chmod 700 "$ASKPASS"
 
                         export GIT_ASKPASS="$ASKPASS" GIT_TERMINAL_PROMPT=0
-                        git pull --rebase origin main
+                        git pull --rebase --autostash origin main
                         git push origin HEAD:main
                     '''
 

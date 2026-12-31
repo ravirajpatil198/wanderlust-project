@@ -68,7 +68,7 @@ pipeline {
 
         stage('sonarQube Quality Gate') {
             steps {
-                timeout(time: 1, unit: 'minutes') {
+                timeout(time: 1, unit: java.util.concurrent.TimeUnit.MINUTES) {
                     waitForQualityGate abortPipeline: true
                 }
             }
@@ -116,67 +116,67 @@ pipeline {
         }
         
         stage('docker image build') {
-            steps{
-                script {
-                dir ('backend'){
-                   sh "docker build -t patilraviraj198-wanderlustBackend:${parmas.BACKEND_DOCKER_IMAGE_TAG}"
+            steps {
+                dir('backend') {
+                    sh "docker build -t patilraviraj198-wanderlustBackend:${params.BACKEND_DOCKER_IMAGE_TAG} ."
                 }
-                dir ('frontend'){
-                    sh "docker build -t patilraviraj198-wanderlustFrontend:${parmas.FRONTEND_DOCKER_IMAGE_TAG}"
+                dir('frontend') {
+                    sh "docker build -t patilraviraj198-wanderlustFrontend:${params.FRONTEND_DOCKER_IMAGE_TAG} ."
                 }
-                
             }
-
         }
-    }   stage('docker image push') {
-         steps{
-            withCredentials([usernamePassword(
-            credentialsId: 'docker-hub-credentials',
-            usernameVariable: 'DOCKER_USER',
-            passwordVariable: 'DOCKER_PASS'
-        )]){
-            sh '''      
-             docker login -u ${DOCKER_USER} -p ${DOCKER_PASS}
-             docker push patilraviraj198/wanderlustFrontend:${parmas.FRONTEND_DOCKER_IMAGE_TAG}
-             docker push patilraviraj198/wanderlustBackend:${parmas.BACKEND_DOCKER_IMAGE_TAG}
-             
-             '''        
+
+        stage('docker image push') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'docker-hub-credentials',
+                    usernameVariable: 'DOCKER_USER',
+                    passwordVariable: 'DOCKER_PASS'
+                )]) {
+                    sh '''      
+                        docker login -u ${DOCKER_USER} -p ${DOCKER_PASS}
+                        docker push patilraviraj198/wanderlustFrontend:${parmas.FRONTEND_DOCKER_IMAGE_TAG}
+                        docker push patilraviraj198/wanderlustBackend:${parmas.BACKEND_DOCKER_IMAGE_TAG}
+                    '''        
+                }
+            }
         }
-      }
-    }   stage('Update Kubernetes Manifest') {
-    steps {
-        withCredentials([usernamePassword(
-            credentialsId: 'git-credentials',
-            usernameVariable: 'GIT_USER',
-            passwordVariable: 'GIT_PASS'
-        )]) {
-            sh '''
-                set -eu +x
+        
+        stage('Update Kubernetes Manifest') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'git-credentials',
+                    usernameVariable: 'GIT_USER',
+                    passwordVariable: 'GIT_PASS'
+                )]) {
+                    sh '''
+                        set -eu +x
 
-                git config user.name "Jenkins CI"
-                git config user.email "jenkins@yourcompany.com"
+                        git config user.name "Jenkins CI"
+                        git config user.email "jenkins@yourcompany.com"
 
-                yq -i ".spec.template.spec.containers[0].image = \"patilraviraj198/wanderlustfrontend:${BUILD_NUMBER}\"" kubernetes/frontend-deployment.yml
-                yq -i ".spec.template.spec.containers[0].image = \"patilraviraj198/wanderlustBackend:${BUILD_NUMBER}\"" kubernetes/backend-deployment.yml
+                        yq -i ".spec.template.spec.containers[0].image = \"patilraviraj198/wanderlustfrontend:${BUILD_NUMBER}\"" kubernetes/frontend-deployment.yml
+                        yq -i ".spec.template.spec.containers[0].image = \"patilraviraj198/wanderlustBackend:${BUILD_NUMBER}\"" kubernetes/backend-deployment.yml
 
-                git add frontend-deployment.yml
-                git add backend-deployment.yml
-                git diff --cached --quiet && exit 0
-                git commit -m "Update frontend image tag to ${BUILD_NUMBER} [skip ci]"
+                        git add frontend-deployment.yml
+                        git add backend-deployment.yml
+                        git diff --cached --quiet && exit 0
+                        git commit -m "Update frontend image tag to ${BUILD_NUMBER} [skip ci]"
 
-                ASKPASS="$(mktemp)"
-                trap 'rm -f "$ASKPASS"' EXIT
-                printf '#!/bin/sh\ncase "$1" in *Username*) echo "$GIT_USER";; *Password*) echo "$GIT_PASS";; esac\n' > "$ASKPASS"
-                chmod 700 "$ASKPASS"
+                        ASKPASS="$(mktemp)"
+                        trap 'rm -f "$ASKPASS"' EXIT
+                        printf '#!/bin/sh\ncase "$1" in *Username*) echo "$GIT_USER";; *Password*) echo "$GIT_PASS";; esac\n' > "$ASKPASS"
+                        chmod 700 "$ASKPASS"
 
-                export GIT_ASKPASS="$ASKPASS" GIT_TERMINAL_PROMPT=0
-                git pull --rebase origin main
-                git push origin HEAD:main
-            '''
+                        export GIT_ASKPASS="$ASKPASS" GIT_TERMINAL_PROMPT=0
+                        git pull --rebase origin main
+                        git push origin HEAD:main
+                    '''
+                }
+            }
         }
     }
-    }
-    }
+
     post {
         always {
             echo 'Pipeline finished.'

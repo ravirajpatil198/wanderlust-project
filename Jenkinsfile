@@ -121,10 +121,10 @@ pipeline {
         stage('docker image build') {
             steps {
                 dir('backend') {
-                    sh "docker build -t patilraviraj198-wanderlustBackend:${params.BACKEND_DOCKER_IMAGE_TAG} ."
+                    sh "docker build -t patilraviraj198/wanderlustbackend:${params.BACKEND_DOCKER_IMAGE_TAG} ."
                 }
                 dir('frontend') {
-                    sh "docker build -t patilraviraj198-wanderlustFrontend:${params.FRONTEND_DOCKER_IMAGE_TAG} ."
+                    sh "docker build -t patilraviraj198/wanderlustfrontend:${params.FRONTEND_DOCKER_IMAGE_TAG} ."
                 }
             }
         }

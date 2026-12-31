@@ -129,21 +129,26 @@ pipeline {
             }
         }
 
-        stage('docker image push') {
-            steps {
-                withCredentials([usernamePassword(
-                    credentialsId: 'docker-hub-credentials',
-                    usernameVariable: 'DOCKER_USER',
-                    passwordVariable: 'DOCKER_PASS'
-                )]) {
-                    sh '''      
-                        docker login -u ${DOCKER_USER} -p ${DOCKER_PASS}
-                        docker push patilraviraj198/wanderlustFrontend:${parmas.FRONTEND_DOCKER_IMAGE_TAG}
-                        docker push patilraviraj198/wanderlustBackend:${parmas.BACKEND_DOCKER_IMAGE_TAG}
-                    '''        
-                }
-            }
+        stage('Docker Image Push') {
+           steps {
+               withCredentials([usernamePassword(
+                 credentialsId: 'docker-hub-credentials',
+                 usernameVariable: 'DOCKER_USER',
+                 passwordVariable: 'DOCKER_PASS'
+                  )]) {
+                  sh '''#!/bin/bash
+                     set -euo pipefail
+                     trap 'docker logout >/dev/null 2>&1 || true' EXIT
+
+                    docker login -u "$DOCKER_USER" --password-stdin <<< "$DOCKER_PASS"
+
+                    docker push "$DOCKER_USER/wanderlustfrontend:$FRONTEND_DOCKER_IMAGE_TAG"
+                    docker push "$DOCKER_USER/wanderlustbackend:$BACKEND_DOCKER_IMAGE_TAG"
+                     '''
         }
+    }
+   }
+
         
         stage('Update Kubernetes Manifest') {
             steps {

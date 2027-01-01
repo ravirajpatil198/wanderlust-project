@@ -4,6 +4,7 @@ metadata:
   name: frontend-deployment
   labels:
     app: frontend
+  namespace: wanderlust
 spec:
   replicas: 2
   selector:

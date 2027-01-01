@@ -3,11 +3,12 @@ kind: Service
 metadata:
   name: frontend-service
   labels:
-    app: frontend
+    app: backend
+  namespace: wanderlust
 spec:
   type: ClusterIP
   selector:
-    app: frontend
+    app: backend
   ports:
     - protocol: TCP
       port: 8080

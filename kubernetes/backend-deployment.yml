@@ -16,7 +16,7 @@ spec:
         app: backend
     spec:
       containers:
-        - name: frontend
+        - name: backend
           image: patilraviraj198/wanderlustbackend:v1.0.3
           imagePullPolicy: IfNotPresent
           ports:
